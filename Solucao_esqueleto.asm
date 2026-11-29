@@ -25,23 +25,34 @@ _start:
     ;printf teste para o nasm
     mov rax, 1
     mov rdi, 1
-    mov rsi, msg_entrada
-    mov rdx, nome_entrada
+    lea rsi, [msg_entrada]
+    mov rdx, tam_entrada
     syscall
-    ;stdin
-    mov rax, 0              ; sys_read
-    mov rdi, 0              ; stdin
-    lea rsi, [buffer_hex] 
-    mov rdx, 256 
-    syscall
-    mov r12, rax
 
-    ; write(1, buffer, bytes_read)
-    mov rax, 1 
-    mov rdi, 1 
-    lea rsi, [buffer_hex]
-    mov rdx, r12
+    ;scanf para o nome de entrada
+    lea rsi, [nome_entrada]  ; buffer
+    mov rdi, 256             ; tam_max
+    call le_string           ; rax = tamanho do nome
+
+
+    ; chamada da função write(buffer, bytes_read)
+    lea rsi, [nome_entrada]
+    call escreve_string
+
+    ; pede o nome de saída
+    mov rax, 1
+    mov rdi, 1
+    lea rsi, [msg_saida]
+    mov rdx, tam_saida
     syscall
+    
+    ;scanf para o nome de saida
+    lea rsi, [nome_saida]  ; buffer
+    mov rdi, 256             ; tam_max
+    call le_string           ; rax = tamanho do nome
+    
+    lea rsi, [nome_saida] ;buffer
+    call escreve_string
 
 
     EXIT: 
@@ -74,11 +85,45 @@ _start:
     ret
 
 ;os parametros esperados na pilha são (char* buffer, int tam_max) passados em rsi e rdi
-    le_string:
-    ret
+le_string:
+    xor r8d, r8d            ; r8 = contador de caracteres
+    movsxd r9, edi          ; r9 = tam_max (int de 32 bits)
 
+    test r9, r9
+    jle .fim                ; tam_max <= 0: não há espaço nem para o NUL
+    dec r9                  ; reserva 1 byte para o NUL
+
+.loop:
+    cmp r8, r9              ; atingiu o limite?
+    jge .termina
+
+    xor eax, eax            ; sys_read
+    xor edi, edi            ; stdin
+    mov edx, 1              ; lê 1 byte em [rsi]
+    syscall
+
+    cmp rax, 1              ; EOF (0) ou erro (< 0)?
+    jne .termina
+
+    cmp byte [rsi], 10      ; ENTER ('\n')?
+    je .termina
+
+    inc rsi                 ; avança no buffer
+    inc r8                  ; conta o caractere
+    jmp .loop
+
+.termina:
+    mov byte [rsi], 0       ; termina com NUL (sobrescreve o '\n', se houver)
+
+.fim:
+    mov rax, r8             ; retorno
+    ret
 ;o parametro esperado na pilha é (char* buffer) passado em rsi
     escreve_string:
+    mov rdx, rax
+    mov rax, 1 
+    mov rdi, 1    
+    syscall
     ret
     
  
@@ -97,4 +142,3 @@ _start:
     ; TODO: chamar gera_string_hexadecimal e grava_string_arquivo
     ; TODO: fechar os arquivos e encerrar com sys_exit
     ;jmp fim_programa
-
