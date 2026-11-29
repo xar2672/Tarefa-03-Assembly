@@ -1,6 +1,4 @@
-
 ; Esqueleto NASM x86-64 Linux
-
 global _start
 
 section .data
@@ -23,21 +21,17 @@ section .text
 _start:
 
     ;printf teste para o nasm
-    mov rax, 1
-    mov rdi, 1
-    lea rsi, [msg_entrada]
-    mov rdx, tam_entrada
+    mov rax, 1          ;numero da syscall write
+    mov rdi, 1          ; numero da syscall stdout
+    lea rsi, [msg_entrada]  ;mensagem salva em memória
+    mov rdx, tam_entrada    ; tamanho da msg salva em memória
     syscall
 
     ;scanf para o nome de entrada
     lea rsi, [nome_entrada]  ; buffer
     mov rdi, 256             ; tam_max
-    call le_string           ; rax = tamanho do nome
+    call le_string           
 
-
-    ; chamada da função write(buffer, bytes_read)
-    lea rsi, [nome_entrada]
-    call escreve_string
 
     ; pede o nome de saída
     mov rax, 1
@@ -50,12 +44,50 @@ _start:
     lea rsi, [nome_saida]  ; buffer
     mov rdi, 256             ; tam_max
     call le_string           ; rax = tamanho do nome
-    
-    lea rsi, [nome_saida] ;buffer
-    call escreve_string
 
+    ;abre o arquivo de entrada (somente leitura)
+    lea rdi, [nome_entrada]   ;carrega o nome do arquivo lido
+    mov rsi, 0                ;O_RDONLY 
+    mov rdx, 0                ;mode = 0
+    call abre_arquivo 
+    mov [descr_entrada], rax  ;salva o valor de rax 
 
-    EXIT: 
+    ; abre o arquivo de saída
+    lea rdi, [nome_saida]
+    mov rsi, 577                ;O_WRONLY  O_CREAT  O_TRUNC 
+    mov rdx, 0o644              ;permissões rw-r--r--
+    call abre_arquivo
+    mov [descr_saida], rax
+
+    ;loop para ler cada byte do arquivo
+    LOOP:
+    mov rdi, [descr_entrada]
+    lea rsi, [byte_arq]
+    call le_byte_arquivo    ;saida em rax
+    cmp rax, 1
+    jne CLOSE             ; 0=EOF <0= erro de leitura
+
+    movzx eax, byte [byte_arq]  ;eax = primeiro byte da sequência
+    call decodifica_utf8        ;eax = code point, ou -1 se inválido
+    cmp eax, -1
+    je LOOP                     ;sequência inválida: ignora e segue
+    mov [code_point], rax
+
+    mov edi, [code_point]       ;valor
+    lea rsi, [buffer_hex]       ;buffer
+    call gera_string_hexadecimal
+
+    mov rdi, [descr_saida]
+    lea rsi, [buffer_hex]
+    call grava_string_arquivo
+    jmp LOOP
+
+    CLOSE:
+    mov rdi, [descr_entrada]
+    call fecha_arquivo
+    mov rdi, [descr_saida]
+    call fecha_arquivo
+    EXIT:
     mov rax,60
     mov rdi, 0
     syscall
@@ -64,59 +96,57 @@ _start:
 ;os parametros esperados na pilha são (char* nome_arquivo, int modo_abertura) passados em rsi e rdi
     abre_arquivo:
     mov rax, 2  ;syscall open
-    mov rdi, 'arquivo'
-    mov rsi, 0 ; modo somente leitura
-    cmp rax, 0 ; verificação de erros
+    syscall
+    cmp rax, 0 ;verificação de erros
     jl EXIT
     ret
 
 ;os parametros esperados na pilha são (int descritor_arquivo, char* byte_arq) passados em rsi e rdi
     le_byte_arquivo:
-    mov rax, 0          ; syscall read
-    mov rdx, 1          ; ler apenas 1 byte
-    syscall             ; rdi e rsi já estão corretos
+    mov rax, 0          ;syscall read
+    mov rdx, 1          ;ler apenas 1 byte
+    syscall             ;rdi e rsi já estão corretos
     ret
 
-;o parametro esperados na pilha é (int descritor_arquivo) passado em rsi 
+;o parametro esperados na pilha é (int descritor_arquivo) passado em rdi 
     fecha_arquivo:
     mov rax, 3
-    mov rdi, 12
     syscall
     ret
 
 ;os parametros esperados na pilha são (char* buffer, int tam_max) passados em rsi e rdi
 le_string:
-    xor r8d, r8d            ; r8 = contador de caracteres
-    movsxd r9, edi          ; r9 = tam_max (int de 32 bits)
+    mov r8d, 0            ;r8 = contador de caracteres
+    mov r9, rdi         ;r9 = tam_max 
 
-    test r9, r9
-    jle .fim                ; tam_max <= 0: não há espaço nem para o NUL
-    dec r9                  ; reserva 1 byte para o NUL
+    cmp r9, 0
+    jle .fim                ;tam_max<= 0: não há espaço nem para o NUL
+    dec r9                  ;reserva 1 byte para o NUL
 
 .loop:
-    cmp r8, r9              ; atingiu o limite?
+    cmp r8, r9              ;numero de caracters > tamanho do buffer em rdi
     jge .termina
 
-    xor eax, eax            ; sys_read
-    xor edi, edi            ; stdin
-    mov edx, 1              ; lê 1 byte em [rsi]
+    mov rax, 0            ;sys_read
+    mov rdi, 0            ;stdin
+    mov rdx, 1              ;lê 1 byte em [rsi]
     syscall
 
-    cmp rax, 1              ; EOF (0) ou erro (< 0)?
+    cmp rax, 1              ;EOF=0 erro <0
     jne .termina
 
-    cmp byte [rsi], 10      ; ENTER ('\n')?
+    cmp byte [rsi], 10      ;ENTER tem esse valor
     je .termina
 
-    inc rsi                 ; avança no buffer
-    inc r8                  ; conta o caractere
+    inc rsi                 ;avança no buffer
+    inc r8                  ;conta o caractere
     jmp .loop
 
 .termina:
-    mov byte [rsi], 0       ; termina com NUL (sobrescreve o '\n', se houver)
+    mov byte [rsi], 0       ;termina com NUL (sobrescreve o '\n', se houver)
 
 .fim:
-    mov rax, r8             ; retorno
+    mov rax, r8             ;retorno
     ret
 ;o parametro esperado na pilha é (char* buffer) passado em rsi
     escreve_string:
@@ -142,3 +172,9 @@ le_string:
     ; TODO: chamar gera_string_hexadecimal e grava_string_arquivo
     ; TODO: fechar os arquivos e encerrar com sys_exit
     ;jmp fim_programa
+    ; parâmetro: rax = primeiro byte da sequência (já lido pelo LACO)
+; lê os bytes de continuação de [descr_entrada], se houver
+; retorno: rax = code point, ou -1 se a sequência for inválida
+; usa: rcx, r8 (code point), r9 (continuações restantes), r10 (menor valor válido)
+decodifica_utf8:
+    ret
