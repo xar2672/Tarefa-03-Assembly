@@ -177,4 +177,79 @@ le_string:
 ; retorno: rax = code point, ou -1 se a sequência for inválida
 ; usa: rcx, r8 (code point), r9 (continuações restantes), r10 (menor valor válido)
 decodifica_utf8:
+    cmp rax, 0x80
+    jb .UM_BYTE                 ;0xxxxxxx: ASCII
+    cmp rax, 0xC0
+    jb .INVALIDO                ;10xxxxxx: continuação sem início
+    cmp rax, 0xE0
+    jb .DOIS_BYTES              ;110xxxxx
+    cmp rax, 0xF0
+    jb .TRES_BYTES              ;1110xxxx
+    cmp rax, 0xF8
+    jb .QUATRO_BYTES            ;11110xxx
+    jmp .INVALIDO               ;0xF8 a 0xFF nunca iniciam sequência
+
+.UM_BYTE:
+    ret                         ;o próprio byte já é o code point
+
+.DOIS_BYTES:
+    and rax, 0x1F               ;mante os 5 bits uteis
+    mov r8, rax
+    mov r9, 1                   ;1 byte de continuacao
+    mov r10, 0x80               ;menor code point que usa 2 bytes
+    jmp .CONTINUACAO
+
+.TRES_BYTES:
+    and rax, 0x0F               ;mantem os 4 bits uteis
+    mov r8, rax
+    mov r9, 2
+    mov r10, 0x800
+    jmp .CONTINUACAO
+
+.QUATRO_BYTES:
+    and rax, 0x07               ;mantem os 3 bits uteis
+    mov r8, rax
+    mov r9, 3
+    mov r10, 0x10000
+
+.CONTINUACAO:
+    cmp r9, 0
+    je .VALIDO                  ;leu todos os bytes
+
+    mov rdi, [descr_entrada]
+    lea rsi, [byte_arq]
+    call le_byte_arquivo        ;rax = bytes lidos
+    cmp rax, 1
+    jne .INVALIDO               ;arquivo acabou no meio do caractere
+
+    movzx rax, byte [byte_arq]
+    mov rcx, rax
+    and rcx, 0xC0
+    cmp rcx, 0x80               ;precisa ser 10xxxxxx
+    jne .INVALIDO
+
+    and rax, 0x3F               ;6 bits uteis
+    shl r8, 6                   ;abre espaço
+    or r8, rax                  ;junta os bits
+    dec r9
+    jmp .CONTINUACAO
+
+.VALIDO:
+    cmp r8, r10
+    jb .INVALIDO                ;codificação maior que o necessário
+    cmp r8, 0x10FFFF
+    ja .INVALIDO                ;acima do maximo
+    cmp r8, 0xD800
+    jb .OK
+    cmp r8, 0xDFFF
+    jbe .ERRO               ;surrogates nao sao caracteres validos
+.OK:
+    mov rax, r8                 ;retorno: code point
+    ret
+
+.ERRO:
+    mov rax, -1
+    ret
+.INVALIDO:
+    mov rax, -1
     ret
