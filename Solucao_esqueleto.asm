@@ -6,6 +6,8 @@ section .data
     tam_entrada equ $ - msg_entrada
     msg_saida   db "Digite o nome do arquivo de saída: ", 0x0A
     tam_saida equ $ - msg_saida
+    msg_hex db "0x",
+    tam_hex equ $ - msg_hex
 
 section .bss
     nome_entrada resb 256
@@ -67,15 +69,17 @@ _start:
     cmp rax, 1
     jne CLOSE             ; 0=EOF <0= erro de leitura
 
-    movzx eax, byte [byte_arq]  ;eax = primeiro byte da sequência
+    movzx rax, byte [byte_arq]  ;eax = primeiro byte da sequência
     call decodifica_utf8        ;eax = code point, ou -1 se inválido
     cmp eax, -1
     je LOOP                     ;sequência inválida: ignora e segue
     mov [code_point], rax
 
-    mov edi, [code_point]       ;valor
+    mov rdi, [code_point]       ;valor
     lea rsi, [buffer_hex]       ;buffer
     call gera_string_hexadecimal
+
+    call prefixo_hex    ;grava "0x" antes do número
 
     mov rdi, [descr_saida]
     lea rsi, [buffer_hex]
@@ -92,6 +96,14 @@ _start:
     mov rdi, 0
     syscall
 
+; escreve "0x" no arquivo de saída; altera rax, rdi, rsi, rdx
+prefixo_hex:
+    mov rax, 1                  ; sys_write
+    mov rdi, [descr_saida]      ; arquivo de saída
+    lea rsi, [msg_hex]
+    mov rdx, tam_hex
+    syscall
+    ret
 
 ;os parametros esperados na pilha são (char* nome_arquivo, int modo_abertura) passados em rsi e rdi
 abre_arquivo:
@@ -108,7 +120,7 @@ le_byte_arquivo:
     syscall             ; rdi e rsi já estão corretos
     ret
 
-;o parametro esperados na pilha é (int descritor_arquivo) passado em rsi 
+;o parametro esperados na pilha é (int descritor_arquivo) passado em rdi 
 fecha_arquivo:
     mov rax, 3
     syscall
@@ -116,7 +128,7 @@ fecha_arquivo:
 
 ;os parametros esperados na pilha são (char* buffer, int tam_max) passados em rsi e rdi
 le_string:
-    mov r8d, 0            ;r8 = contador de caracteres
+    mov r8, 0            ;r8 = contador de caracteres
     mov r9, rdi         ;r9 = tam_max 
 
     cmp r9, 0
@@ -149,6 +161,7 @@ le_string:
     mov rax, r8             ;retorno
     ret
 ;o parametro esperado na pilha é (char* buffer) passado em rsi
+
 escreve_string:
     mov rdx, rax
     mov rax, 1 
@@ -165,6 +178,7 @@ grava_string_arquivo:
     je .escreve
     inc rdx
     jmp .conta_tam
+
 .escreve:
     test rdx, rdx
     jz .fim
@@ -174,12 +188,7 @@ grava_string_arquivo:
 .fim:
     ret
 ;os parametros esperados na pilha são (int valor, char* buffer) passados em rsi e rdi
-.finaliza:
-    mov byte [rdi], 10          ; '\n' (quebra de linha por code point)
-    inc rdi
-    mov byte [rdi], 0           ; terminador nulo '\0'
-    pop rbx
-    ret
+
 gera_string_hexadecimal:
     push rbx                    ; preserva rbx (registrador callee-saved)
     mov rax, rdi                ; rax = valor a converter
@@ -215,6 +224,14 @@ gera_string_hexadecimal:
     inc rdi
     dec rcx
     jnz .grava_buffer
+
+.finaliza:
+    mov byte [rdi], 10          ; '\n' (quebra de linha por code point)
+    inc rdi
+    mov byte [rdi], 0           ; terminador nulo '\0'
+    pop rbx
+    ret
+
     ; TODO: solicitar e ler nome do arquivo de entrada
     ; TODO: solicitar e ler nome do arquivo de saída
     ; TODO: abrir arquivos usando abre_arquivo
