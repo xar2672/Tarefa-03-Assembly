@@ -62,27 +62,27 @@ _start:
 
 
 ;os parametros esperados na pilha são (char* nome_arquivo, int modo_abertura) passados em rsi e rdi
-    abre_arquivo:
-        mov rax, 2  ;syscall open
-        mov rdi, 'arquivo'
-        mov rsi, 0 ; modo somente leitura
-        cmp rax, 0 ; verificação de erros
-        jl EXIT
-        ret
+abre_arquivo:
+    mov rax, 2  ;syscall open
+    mov rdi, 'arquivo'
+    mov rsi, 0 ; modo somente leitura
+    cmp rax, 0 ; verificação de erros
+    jl EXIT
+    ret
 
 ;os parametros esperados na pilha são (int descritor_arquivo, char* byte_arq) passados em rsi e rdi
-    le_byte_arquivo:
-        mov rax, 0          ; syscall read
-        mov rdx, 1          ; ler apenas 1 byte
-        syscall             ; rdi e rsi já estão corretos
-        ret
+le_byte_arquivo:
+    mov rax, 0          ; syscall read
+    mov rdx, 1          ; ler apenas 1 byte
+    syscall             ; rdi e rsi já estão corretos
+    ret
 
 ;o parametro esperados na pilha é (int descritor_arquivo) passado em rsi 
-    fecha_arquivo:
-        mov rax, 3
-        mov rdi, 12
-        syscall
-        ret
+fecha_arquivo:
+    mov rax, 3
+    mov rdi, 12
+    syscall
+    ret
 
 ;os parametros esperados na pilha são (char* buffer, int tam_max) passados em rsi e rdi
 le_string:
@@ -119,39 +119,69 @@ le_string:
     mov rax, r8             ; retorno
     ret
 ;o parametro esperado na pilha é (char* buffer) passado em rsi
-    escreve_string:
-        mov rdx, rax
-        mov rax, 1 
-        mov rdi, 1    
-        syscall
-        ret
-    
- 
-;os parametros esperados na pilha são (int descritor_arquivo, char* buffer) passados em rsi e rdi
-    grava_string_arquivo:
-        xor rdx, rdx                    ; rdx será o tamanho da string (strlen)
-    .conta_tam:
-        cmp byte [rsi + rdx], 0
-        je .escreve
-        inc rdx
-        jmp .conta_tam
-    .escreve:
-        test rdx, rdx
-        jz .fim
-        mov rax, 1                      ; sys_write
-        ; rdi = descritor, rsi = buffer, rdx = tamanho
-        syscall
-    .fim:
-        ret
-;os parametros esperados na pilha são (int valor, char* buffer) passados em rsi e rdi
-    gera_string_hexadecimal:
+escreve_string:
+    mov rdx, rax
+    mov rax, 1 
+    mov rdi, 1    
+    syscall
     ret
-    ; TODO: solicitar e ler nome do arquivo de entrada
-    ; TODO: solicitar e ler nome do arquivo de saída
-    ; TODO: abrir arquivos usando abre_arquivo
-    ; TODO: loop de leitura byte a byte
-    ; TODO: determinar se a sequência UTF-8 possui 1, 2, 3 ou 4 bytes
-    ; TODO: combinar bits para reconstruir o code point
-    ; TODO: chamar gera_string_hexadecimal e grava_string_arquivo
-    ; TODO: fechar os arquivos e encerrar com sys_exit
-    ;jmp fim_programa
+    
+
+;os parametros esperados na pilha são (int descritor_arquivo, char* buffer) passados em rsi e rdi
+grava_string_arquivo:
+    xor rdx, rdx                    ; rdx será o tamanho da string (strlen)
+.conta_tam:
+    cmp byte [rsi + rdx], 0
+    je .escreve
+    inc rdx
+    jmp .conta_tam
+.escreve:
+    test rdx, rdx
+    jz .fim
+    mov rax, 1                      ; sys_write
+    ; rdi = descritor, rsi = buffer, rdx = tamanho
+    syscall
+.fim:
+    ret
+;os parametros esperados na pilha são (int valor, char* buffer) passados em rsi e rdi
+.finaliza:
+    mov byte [rdi], 10          ; '\n' (quebra de linha por code point)
+    inc rdi
+    mov byte [rdi], 0           ; terminador nulo '\0'
+    pop rbx
+    ret
+gera_string_hexadecimal:
+    push rbx                    ; preserva rbx (registrador callee-saved)
+    mov rax, rdi                ; rax = valor a converter
+    mov rdi, rsi                ; rdi = ponteiro de escrita no buffer
+    xor rcx, rcx                ; contador de dígitos empilhados
+
+    ; Caso especial: valor == 0
+    test rax, rax
+    jnz .extrai_digitos
+    mov byte [rdi], '0'
+    inc rdi
+    jmp .finaliza
+
+.extrai_digitos:
+    mov rbx, rax
+    and rbx, 0x0F               ; isola os 4 bits menos significativos (0..15)
+    cmp bl, 9
+    jbe .eh_numero
+    add bl, 'A' - 10            ; 10..15 -> 'A'..'F'
+    jmp .empilha
+.eh_numero:
+    add bl, '0'                 ; 0..9 -> '0'..'9'
+.empilha:
+    push rbx                    ; empilha para inverter a ordem depois
+    inc rcx
+    shr rax, 4                  ; avança para o próximo dígito hex (divide por 16)
+    test rax, rax
+    jnz .extrai_digitos
+
+.grava_buffer:
+    pop rbx                     ; desempilha na ordem correta
+    mov [rdi], bl
+    inc rdi
+    dec rcx
+    jnz .grava_buffer
