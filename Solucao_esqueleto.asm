@@ -63,26 +63,26 @@ _start:
 
 ;os parametros esperados na pilha são (char* nome_arquivo, int modo_abertura) passados em rsi e rdi
     abre_arquivo:
-    mov rax, 2  ;syscall open
-    mov rdi, 'arquivo'
-    mov rsi, 0 ; modo somente leitura
-    cmp rax, 0 ; verificação de erros
-    jl EXIT
-    ret
+        mov rax, 2  ;syscall open
+        mov rdi, 'arquivo'
+        mov rsi, 0 ; modo somente leitura
+        cmp rax, 0 ; verificação de erros
+        jl EXIT
+        ret
 
 ;os parametros esperados na pilha são (int descritor_arquivo, char* byte_arq) passados em rsi e rdi
     le_byte_arquivo:
-    mov rax, 0          ; syscall read
-    mov rdx, 1          ; ler apenas 1 byte
-    syscall             ; rdi e rsi já estão corretos
-    ret
+        mov rax, 0          ; syscall read
+        mov rdx, 1          ; ler apenas 1 byte
+        syscall             ; rdi e rsi já estão corretos
+        ret
 
 ;o parametro esperados na pilha é (int descritor_arquivo) passado em rsi 
     fecha_arquivo:
-    mov rax, 3
-    mov rdi, 12
-    syscall
-    ret
+        mov rax, 3
+        mov rdi, 12
+        syscall
+        ret
 
 ;os parametros esperados na pilha são (char* buffer, int tam_max) passados em rsi e rdi
 le_string:
@@ -120,16 +120,29 @@ le_string:
     ret
 ;o parametro esperado na pilha é (char* buffer) passado em rsi
     escreve_string:
-    mov rdx, rax
-    mov rax, 1 
-    mov rdi, 1    
-    syscall
-    ret
+        mov rdx, rax
+        mov rax, 1 
+        mov rdi, 1    
+        syscall
+        ret
     
  
 ;os parametros esperados na pilha são (int descritor_arquivo, char* buffer) passados em rsi e rdi
     grava_string_arquivo:
-    ret
+        xor rdx, rdx                    ; rdx será o tamanho da string (strlen)
+    .conta_tam:
+        cmp byte [rsi + rdx], 0
+        je .escreve
+        inc rdx
+        jmp .conta_tam
+    .escreve:
+        test rdx, rdx
+        jz .fim
+        mov rax, 1                      ; sys_write
+        ; rdi = descritor, rsi = buffer, rdx = tamanho
+        syscall
+    .fim:
+        ret
 ;os parametros esperados na pilha são (int valor, char* buffer) passados em rsi e rdi
     gera_string_hexadecimal:
     ret
