@@ -53,7 +53,23 @@ Se `entrada.txt` contiver `ABç` seguido de uma quebra de linha (`LF`). Por exem
 
 ## 3. Como Compilar, Executar e Testar
 
-**Não sei, precisa-se definir aqui
+Com NASM, GNU `ld` e `make` instalados, compile o programa com:
+
+```sh
+make
+```
+
+Execute-o interativamente (ele solicitará os nomes dos arquivos de entrada e saída) com:
+
+```sh
+make run
+```
+
+Para remover os arquivos gerados pela compilação:
+
+```sh
+make clean
+```
 
 **Sobre a questão dos testes, TODO: ANALISAR O .pdf syllabus do EP3 para ver qual decisão tomar para o teste
 
