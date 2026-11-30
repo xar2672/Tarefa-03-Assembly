@@ -1,6 +1,4 @@
-
 ; Esqueleto NASM x86-64 Linux
-
 global _start
 
 section .data
@@ -23,21 +21,17 @@ section .text
 _start:
 
     ;printf teste para o nasm
-    mov rax, 1
-    mov rdi, 1
-    lea rsi, [msg_entrada]
-    mov rdx, tam_entrada
+    mov rax, 1          ;numero da syscall write
+    mov rdi, 1          ; numero da syscall stdout
+    lea rsi, [msg_entrada]  ;mensagem salva em memória
+    mov rdx, tam_entrada    ; tamanho da msg salva em memória
     syscall
 
     ;scanf para o nome de entrada
     lea rsi, [nome_entrada]  ; buffer
     mov rdi, 256             ; tam_max
-    call le_string           ; rax = tamanho do nome
+    call le_string           
 
-
-    ; chamada da função write(buffer, bytes_read)
-    lea rsi, [nome_entrada]
-    call escreve_string
 
     ; pede o nome de saída
     mov rax, 1
@@ -50,12 +44,50 @@ _start:
     lea rsi, [nome_saida]  ; buffer
     mov rdi, 256             ; tam_max
     call le_string           ; rax = tamanho do nome
-    
-    lea rsi, [nome_saida] ;buffer
-    call escreve_string
 
+    ;abre o arquivo de entrada (somente leitura)
+    lea rdi, [nome_entrada]   ;carrega o nome do arquivo lido
+    mov rsi, 0                ;O_RDONLY 
+    mov rdx, 0                ;mode = 0
+    call abre_arquivo 
+    mov [descr_entrada], rax  ;salva o valor de rax 
 
-    EXIT: 
+    ; abre o arquivo de saída
+    lea rdi, [nome_saida]
+    mov rsi, 577                ;O_WRONLY  O_CREAT  O_TRUNC 
+    mov rdx, 0o644              ;permissões rw-r--r--
+    call abre_arquivo
+    mov [descr_saida], rax
+
+    ;loop para ler cada byte do arquivo
+    LOOP:
+    mov rdi, [descr_entrada]
+    lea rsi, [byte_arq]
+    call le_byte_arquivo    ;saida em rax
+    cmp rax, 1
+    jne CLOSE             ; 0=EOF <0= erro de leitura
+
+    movzx eax, byte [byte_arq]  ;eax = primeiro byte da sequência
+    call decodifica_utf8        ;eax = code point, ou -1 se inválido
+    cmp eax, -1
+    je LOOP                     ;sequência inválida: ignora e segue
+    mov [code_point], rax
+
+    mov edi, [code_point]       ;valor
+    lea rsi, [buffer_hex]       ;buffer
+    call gera_string_hexadecimal
+
+    mov rdi, [descr_saida]
+    lea rsi, [buffer_hex]
+    call grava_string_arquivo
+    jmp LOOP
+
+    CLOSE:
+    mov rdi, [descr_entrada]
+    call fecha_arquivo
+    mov rdi, [descr_saida]
+    call fecha_arquivo
+    EXIT:
     mov rax,60
     mov rdi, 0
     syscall
@@ -64,9 +96,8 @@ _start:
 ;os parametros esperados na pilha são (char* nome_arquivo, int modo_abertura) passados em rsi e rdi
 abre_arquivo:
     mov rax, 2  ;syscall open
-    mov rdi, 'arquivo'
-    mov rsi, 0 ; modo somente leitura
-    cmp rax, 0 ; verificação de erros
+    syscall
+    cmp rax, 0 ;verificação de erros
     jl EXIT
     ret
 
@@ -80,43 +111,42 @@ le_byte_arquivo:
 ;o parametro esperados na pilha é (int descritor_arquivo) passado em rsi 
 fecha_arquivo:
     mov rax, 3
-    mov rdi, 12
     syscall
     ret
 
 ;os parametros esperados na pilha são (char* buffer, int tam_max) passados em rsi e rdi
 le_string:
-    xor r8d, r8d            ; r8 = contador de caracteres
-    movsxd r9, edi          ; r9 = tam_max (int de 32 bits)
+    mov r8d, 0            ;r8 = contador de caracteres
+    mov r9, rdi         ;r9 = tam_max 
 
-    test r9, r9
-    jle .fim                ; tam_max <= 0: não há espaço nem para o NUL
-    dec r9                  ; reserva 1 byte para o NUL
+    cmp r9, 0
+    jle .fim                ;tam_max<= 0: não há espaço nem para o NUL
+    dec r9                  ;reserva 1 byte para o NUL
 
 .loop:
-    cmp r8, r9              ; atingiu o limite?
+    cmp r8, r9              ;numero de caracters > tamanho do buffer em rdi
     jge .termina
 
-    xor eax, eax            ; sys_read
-    xor edi, edi            ; stdin
-    mov edx, 1              ; lê 1 byte em [rsi]
+    mov rax, 0            ;sys_read
+    mov rdi, 0            ;stdin
+    mov rdx, 1              ;lê 1 byte em [rsi]
     syscall
 
-    cmp rax, 1              ; EOF (0) ou erro (< 0)?
+    cmp rax, 1              ;EOF=0 erro <0
     jne .termina
 
-    cmp byte [rsi], 10      ; ENTER ('\n')?
+    cmp byte [rsi], 10      ;ENTER tem esse valor
     je .termina
 
-    inc rsi                 ; avança no buffer
-    inc r8                  ; conta o caractere
+    inc rsi                 ;avança no buffer
+    inc r8                  ;conta o caractere
     jmp .loop
 
 .termina:
-    mov byte [rsi], 0       ; termina com NUL (sobrescreve o '\n', se houver)
+    mov byte [rsi], 0       ;termina com NUL (sobrescreve o '\n', se houver)
 
 .fim:
-    mov rax, r8             ; retorno
+    mov rax, r8             ;retorno
     ret
 ;o parametro esperado na pilha é (char* buffer) passado em rsi
 escreve_string:
@@ -185,3 +215,93 @@ gera_string_hexadecimal:
     inc rdi
     dec rcx
     jnz .grava_buffer
+    ; TODO: solicitar e ler nome do arquivo de entrada
+    ; TODO: solicitar e ler nome do arquivo de saída
+    ; TODO: abrir arquivos usando abre_arquivo
+    ; TODO: loop de leitura byte a byte
+    ; TODO: determinar se a sequência UTF-8 possui 1, 2, 3 ou 4 bytes
+    ; TODO: combinar bits para reconstruir o code point
+    ; TODO: chamar gera_string_hexadecimal e grava_string_arquivo
+    ; TODO: fechar os arquivos e encerrar com sys_exit
+    ;jmp fim_programa
+    ; parâmetro: rax = primeiro byte da sequência (já lido pelo LACO)
+; lê os bytes de continuação de [descr_entrada], se houver
+; retorno: rax = code point, ou -1 se a sequência for inválida
+; usa: rcx, r8 (code point), r9 (continuações restantes), r10 (menor valor válido)
+decodifica_utf8:
+    cmp rax, 0x80
+    jb .UM_BYTE                 ;0xxxxxxx: ASCII
+    cmp rax, 0xC0
+    jb .INVALIDO                ;10xxxxxx: continuação sem início
+    cmp rax, 0xE0
+    jb .DOIS_BYTES              ;110xxxxx
+    cmp rax, 0xF0
+    jb .TRES_BYTES              ;1110xxxx
+    cmp rax, 0xF8
+    jb .QUATRO_BYTES            ;11110xxx
+    jmp .INVALIDO               ;0xF8 a 0xFF nunca iniciam sequência
+
+.UM_BYTE:
+    ret                         ;o próprio byte já é o code point
+
+.DOIS_BYTES:
+    and rax, 0x1F               ;mante os 5 bits uteis
+    mov r8, rax
+    mov r9, 1                   ;1 byte de continuacao
+    mov r10, 0x80               ;menor code point que usa 2 bytes
+    jmp .CONTINUACAO
+
+.TRES_BYTES:
+    and rax, 0x0F               ;mantem os 4 bits uteis
+    mov r8, rax
+    mov r9, 2
+    mov r10, 0x800
+    jmp .CONTINUACAO
+
+.QUATRO_BYTES:
+    and rax, 0x07               ;mantem os 3 bits uteis
+    mov r8, rax
+    mov r9, 3
+    mov r10, 0x10000
+
+.CONTINUACAO:
+    cmp r9, 0
+    je .VALIDO                  ;leu todos os bytes
+
+    mov rdi, [descr_entrada]
+    lea rsi, [byte_arq]
+    call le_byte_arquivo        ;rax = bytes lidos
+    cmp rax, 1
+    jne .INVALIDO               ;arquivo acabou no meio do caractere
+
+    movzx rax, byte [byte_arq]
+    mov rcx, rax
+    and rcx, 0xC0
+    cmp rcx, 0x80               ;precisa ser 10xxxxxx
+    jne .INVALIDO
+
+    and rax, 0x3F               ;6 bits uteis
+    shl r8, 6                   ;abre espaço
+    or r8, rax                  ;junta os bits
+    dec r9
+    jmp .CONTINUACAO
+
+.VALIDO:
+    cmp r8, r10
+    jb .INVALIDO                ;codificação maior que o necessário
+    cmp r8, 0x10FFFF
+    ja .INVALIDO                ;acima do maximo
+    cmp r8, 0xD800
+    jb .OK
+    cmp r8, 0xDFFF
+    jbe .ERRO               ;surrogates nao sao caracteres validos
+.OK:
+    mov rax, r8                 ;retorno: code point
+    ret
+
+.ERRO:
+    mov rax, -1
+    ret
+.INVALIDO:
+    mov rax, -1
+    ret
