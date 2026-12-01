@@ -1,8 +1,8 @@
 NASM ?= nasm
 LD ?= ld
 
-ASM = Solucao_esqueleto.asm
-OBJ = Solucao_esqueleto.o
+ASM = tarefa3-Grupo7.asm
+OBJ = tarefa3-Grupo7.o
 PROGRAM = decodificador_utf8
 
 .PHONY: all run clean
