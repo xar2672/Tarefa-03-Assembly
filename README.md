@@ -86,9 +86,9 @@ Ajudar a Copiar >> ✅ ⚠️ ⛔/🚫
 
 ### Etapa 1: Estrutura e I/O Básico
 - [ ✅ ] Configurar repositório **Git** (commits frequentes e individuais de todos os membros);
-- [ 🚫 ] Criar `Makefile` para automatizar `nasm` e `ld`;
-- [ ] Implementar e testar `escreve_string` e `le_string` (lembrando de remover o `\n` antes do `\0`).
-- [ ] Implementar e testar `abre_arquivo`, `fecha_arquivo`, `le_byte_arquivo` e `grava_string_arquivo`.
+- [ ✅ ] Criar `Makefile` para automatizar `nasm` e `ld`;
+- [ ✅ ] Implementar e testar `escreve_string` e `le_string` (lembrando de remover o `\n` antes do `\0`).
+- [ ✅ ] Implementar e testar `abre_arquivo`, `fecha_arquivo`, `le_byte_arquivo` e `grava_string_arquivo`.
 
 ### Etapa 2: Lógica de Conversão e UTF-8
 - [ ] Implementar `gera_string_hexadecimal` e testar casos de borda (`0x0`, `0xA`, `0x41`, `0x1F60E`);
