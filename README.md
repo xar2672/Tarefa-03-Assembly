@@ -89,7 +89,7 @@ make clean
 - [ ✅ ] Validar os 3 testes oficiais com `diff` (saída deve ser vazia);
 - [ ✅ ] Revisar comentários e organização do código (`tarefa3-Grupo7.asm`);
 - [ ✅ ] Escrever relatório curto (testes realizados, dificuldades e contribuição de cada integrante);
-- [ ] Compactar o repositório: o repositório deverá ser entregue junto com os demais arquivos, por meio do edisciplinas, e como arquivo contendo a pasta .git.
+- [ ✅ ] Compactar o repositório: o repositório deverá ser entregue junto com os demais arquivos, por meio do edisciplinas, e como arquivo contendo a pasta .git.
 
 
 
