@@ -1,4 +1,3 @@
-Ajudar a Copiar >> ✅ ⚠️ ⛔/🚫
 # Tarefa-03-Assembly
 # Decodificador UTF-8 em Assembly (NASM x86-64)
 
@@ -71,17 +70,8 @@ Para remover os arquivos gerados pela compilação:
 make clean
 ```
 
-**Sobre a questão dos testes, TODO: ANALISAR O .pdf syllabus do EP3 para ver qual decisão tomar para o teste
-
 ---
 
-
-
-
-
-
-
-Ajudar a Copiar >> ✅ ⚠️ ⛔/🚫
 ## 4. Checklist de Desenvolvimento e Entrega
 
 ### Etapa 1: Estrutura e I/O Básico
@@ -91,16 +81,15 @@ Ajudar a Copiar >> ✅ ⚠️ ⛔/🚫
 - [ ✅ ] Implementar e testar `abre_arquivo`, `fecha_arquivo`, `le_byte_arquivo` e `grava_string_arquivo`.
 
 ### Etapa 2: Lógica de Conversão e UTF-8
-- [ ] Implementar `gera_string_hexadecimal` e testar casos de borda (`0x0`, `0xA`, `0x41`, `0x1F60E`);
-- [ ] Implementar a detecção de tamanho UTF-8 (`1`, `2`, `3` ou `4` bytes) e extração/união dos bits;
-- [ ] Integrar o loop principal lendo até `le_byte_arquivo` retornar `0` (EOF).
+- [ ✅ ] Implementar `gera_string_hexadecimal` e testar casos de borda (`0x0`, `0xA`, `0x41`, `0x1F60E`);
+- [ ✅ ] Implementar a detecção de tamanho UTF-8 (`1`, `2`, `3` ou `4` bytes) e extração/união dos bits;
+- [ ✅ ] Integrar o loop principal lendo até `le_byte_arquivo` retornar `0` (EOF).
 
 ### Etapa 3: Validação e Pacote Final (e-Disciplinas)
-- [ ] Validar os 3 testes oficiais com `diff` (saída deve ser vazia);
-- [ ] Revisar comentários e organização do código (`tarefa3-Grupo7.asm`);
-- [ ] Escrever relatório curto (testes realizados, dificuldades e contribuição de cada integrante);
-- [ ] Compactar o repositório: o repositório deverá ser entregue junto com os demais arquivos, por meio do edisciplinas, e como arquivo
-compactado contendo a pasta .git.
+- [ ✅ ] Validar os 3 testes oficiais com `diff` (saída deve ser vazia);
+- [ ✅ ] Revisar comentários e organização do código (`tarefa3-Grupo7.asm`);
+- [ ✅ ] Escrever relatório curto (testes realizados, dificuldades e contribuição de cada integrante);
+- [ ] Compactar o repositório: o repositório deverá ser entregue junto com os demais arquivos, por meio do edisciplinas, e como arquivo contendo a pasta .git.
 
 
 

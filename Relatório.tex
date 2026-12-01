@@ -1,0 +1,125 @@
+%% LyX 2.5.1 created this file.  For more info, see https://www.lyx.org/.
+%% Do not edit unless you really know what you are doing.
+\documentclass[brazil]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{array}
+\usepackage{geometry}
+\geometry{verbose,lmargin=1.75cm,rmargin=1.75cm}
+
+\makeatletter
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% LyX specific LaTeX commands.
+%% Because html converters don't know tabularnewline
+\providecommand{\tabularnewline}{\\}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% User specified LaTeX commands.
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,    % Cor dos links do sumário (troque para blue se quiser azul)
+    urlcolor=blue,      % Cor de links externos (URLs)
+    citecolor=black     % Cor das citações
+}
+
+\makeatother
+
+\usepackage{babel}
+\begin{document}
+\title{{\Large\textbf{Relatório Técnico: Decodificador UTF-8 em Assembly
+NASM}}}
+\author{André De Vlieger Lima (16992758)\\
+Lucas Correa Meira (15695588)\\
+Vitor Wallace de Moraes Alves (8610353)}
+\date{30 de Novembro de 2026}
+
+\maketitle
+\tableofcontents{}
+
+\section{Visão Geral}
+
+O programa recebe pela entrada padrão os caminhos dos arquivos de
+entrada e saída, processa os bytes do arquivo de entrada identificando
+sequências UTF-8 de 1 a 4 bytes por meio de máscaras de bits e deslocamentos
+lógicos; reconstrói o respectivo code point e grava sua representação
+hexadecimal em letras maiúsculas com prefixo 0x no arquivo de destino.
+
+\section{Testes Realizados}
+
+A validação da solução foi dividida em três etapas complementares:
+testes unitários das sub-rotinas obrigatórias, testes de integração
+com os arquivos fornecidos e testes automatizados de casos de borda.
+\begin{center}
+\begin{tabular}{|>{\centering}p{5cm}|>{\centering}p{8.5cm}|}
+\hline 
+\textbf{Caso de Teste} & Objetivo e Cenário Avaliado\tabularnewline
+\hline 
+\hline 
+\textbf{Testes Unitários} & \begin{raggedright}
+Execução isolada das sete funções obrigatórias (\textit{le\_string,
+escreve\_string, abre\_arquivo, fecha\_arquivo, le\_byte\_arquivo,
+grava\_string\_arquivo e gera\_string\_hexadecimal)}, 
+\par\end{raggedright}
+\raggedright{}verificando limpeza da pilha e retorno em RAX\tabularnewline
+\hline 
+\textbf{Arquivos-Teste}
+
+\textbf{de Demonstração} & \begin{itemize}
+\item Validação de caracteres ASCII de 1 byte (0xxxxxxx), letras, espaços,
+pontuação e tratamento da quebra de linha LF (0x0A);
+\item Decodificação de sequências multibyte de 2, 3 e 4 bytes (110xxxxx,
+1110xxxx e 11110xxx), extraindo os bits de controle (10xxxxxx) e unindo
+os bits úteis;
+\item Processamento contínuo de texto misto contendo acentuação, símbolos
+diversos e múltiplas linhas, comparado-os que, de fato, não traziam
+nenhuma divergência nos caractere.
+\end{itemize}
+\tabularnewline
+\hline 
+\textbf{Casos de}
+
+\textbf{Borda do Sistema} & \raggedright{}Validação das fronteiras entre 1 e 4 bytes UTF-8 \textbf{(U+0000
+a U+10FFFF)}, conversão de valor nulo (0x0) e quebra de linha (0xA),
+arquivo vazio, EOF sem LF final e truncamento de saída preexistente
+\textbf{(modo 577)}.\tabularnewline
+\hline 
+\end{tabular}
+\par\end{center}
+
+\section{Principais Dificuldades Encontradas}
+\begin{enumerate}
+\item Tratamento do caractere LF na leitura de nomes de arquivos: ao utilizar
+sys\_read na função le\_string, a quebra de linha (0x0A) gerada pela
+tecla ENTER permanece no final do buffer; sem esta substituição explícita
+pelo terminador NUL (0x00), a chamada sys\_open falhava ao localizar
+o arquivo no sistema;
+\item Supressão de zeros à esquerda na conversão hexadecimal: A rotina gera\_string\_hexadecima
+precisou tratar o caso especial em que o valor numérico do code point
+é igual a zero (U+0000) durante a remoção de zeros iniciais, assegurando
+que a saída gerada seja 0x0 em vez de uma string incompleta (0x);
+\item Extensão de sinal e controle de fluxo com flags: A leitura de parâmetros
+inteiros de 32 bits exigiu atenção ao uso de instruções como movsxd
+e test combinadas aos saltos condicionais adequados (jle, jz, jae)
+para distinguir comparações com sinal de comparações de bytes sem
+sinal na detecção dos prefixos UTF-8.
+\end{enumerate}
+
+\section{Contribuição dos Integrantes}
+
+\begin{tabular}{|>{\centering}p{4cm}|>{\centering}p{1.5cm}|c|>{\centering}p{9cm}|}
+\hline 
+\textbf{Integrante} & \textbf{NUSP} & \textbf{Alias no Github} & \textbf{Atividades Desenvolvidas no Projeto}\tabularnewline
+\hline 
+\hline 
+\textbf{André De Vlieger Lima} & \author{16992758} & himoras & {\small Realização primária do código em NASM; preparou a arquitetura
+que usamos das sub-rotinas.}\tabularnewline
+\hline 
+\textbf{Lucas Correa Meira} & \author{15695588} & xar2672 & {\small Auxiliou nas questões do GitHub e em algumas implementações
+das funções obrigatórias; direcionamentos de equipe e responsável
+pelo relatório.}\tabularnewline
+\hline 
+\textbf{Vitor Wallace de Moraes Alves} & \author{8610353} & VitorWall & {\small Documentação e Limpeza no Código Complicado desenvolvida; realização
+do Makefile e checagem dos testes independentemente.}\tabularnewline
+\hline 
+\end{tabular}
+\end{document}

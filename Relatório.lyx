@@ -1,0 +1,544 @@
+#LyX 2.5 created this file. For more info see https://www.lyx.org/
+\lyxformat 643
+\begin_document
+\begin_header
+\save_transient_properties true
+\origin unavailable
+\textclass article
+\begin_preamble
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,    % Cor dos links do sumário (troque para blue se quiser azul)
+    urlcolor=blue,      % Cor de links externos (URLs)
+    citecolor=black     % Cor das citações
+}
+\end_preamble
+\use_default_options true
+\maintain_unincluded_children no
+\language brazilian
+\language_package default
+\inputencoding utf8
+\fontencoding auto
+\font_roman "default" "default"
+\font_sans "default" "default"
+\font_typewriter "default" "default"
+\font_math "auto" "auto"
+\font_default_family default
+\use_non_tex_fonts false
+\font_sc false
+\font_roman_osf false
+\font_sans_osf false
+\font_typewriter_osf false
+\font_sf_scale 100 100
+\font_tt_scale 100 100
+\use_microtype false
+\use_dash_ligatures true
+\graphics default
+\default_output_format default
+\output_sync 0
+\bibtex_command default
+\index_command default
+\float_placement class
+\float_alignment class
+\paperfontsize default
+\spacing single
+\use_hyperref false
+\papersize default
+\use_geometry true
+\use_package amsmath 1
+\use_package amssymb 1
+\use_package cancel 1
+\use_package esint 1
+\use_package mathdots 1
+\use_package mathtools 1
+\use_package mhchem 1
+\use_package stackrel 1
+\use_package stmaryrd 1
+\use_package undertilde 1
+\cite_engine basic
+\cite_engine_type default
+\biblio_style plain
+\use_bibtopic false
+\use_indices false
+\paperorientation portrait
+\suppress_date false
+\justification default
+\crossref_package refstyle
+\use_formatted_ref 0
+\use_minted 0
+\use_lineno 0
+\backgroundcolor none
+\fontcolor none
+\notefontcolor lightgray
+\boxbgcolor red
+\table_border_color default
+\table_odd_row_color default
+\table_even_row_color default
+\table_alt_row_colors_start 1
+\index Index
+\shortcut idx
+\color #008080
+\end_index
+\leftmargin 1.75cm
+\rightmargin 1.75cm
+\secnumdepth 3
+\tocdepth 3
+\paragraph_separation indent
+\paragraph_indentation default
+\is_math_indent 0
+\math_numbering_side default
+\quotes_style english
+\dynamic_quotes 0
+\papercolumns 1
+\papersides 1
+\paperpagestyle default
+\tablestyle default
+\tracking_changes false
+\output_changes false
+\change_bars false
+\postpone_fragile_content true
+\html_math_output 0
+\html_css_as_file 0
+\html_be_strict false
+\docbook_table_output 0
+\docbook_mathml_prefix 1
+\docbook_mathml_version 0
+\end_header
+
+\begin_body
+
+\begin_layout Title
+
+\series bold
+\size larger
+Relatório Técnico:
+ Decodificador UTF-8 em Assembly NASM
+\end_layout
+
+\begin_layout Author
+André De Vlieger Lima (16992758)
+\begin_inset Newline newline
+\end_inset
+
+Lucas Correa Meira (15695588)
+\begin_inset Newline newline
+\end_inset
+
+Vitor Wallace de Moraes Alves (8610353)
+\end_layout
+
+\begin_layout Date
+30 de Novembro de 2026
+\end_layout
+
+\begin_layout Standard
+\begin_inset CommandInset toc
+LatexCommand tableofcontents
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Section
+Visão Geral
+\end_layout
+
+\begin_layout Standard
+O programa recebe pela entrada padrão os caminhos dos arquivos de entrada e saída,
+ processa os bytes do arquivo de entrada identificando sequências UTF-8 de 1 a 4 bytes por meio de máscaras de bits e deslocamentos lógicos;
+ reconstrói o respectivo code point e grava sua representação hexadecimal em letras maiúsculas com prefixo 0x no arquivo de destino.
+\end_layout
+
+\begin_layout Section
+Testes Realizados
+\end_layout
+
+\begin_layout Standard
+A validação da solução foi dividida em três etapas complementares:
+ testes unitários das sub-rotinas obrigatórias,
+ testes de integração com os arquivos fornecidos e testes automatizados de casos de borda.
+\end_layout
+
+\begin_layout Standard
+\align center
+\begin_inset Tabular
+<lyxtabular version="3" rows="4" columns="2">
+<features borderColor="default" oddRowsColor="default" evenRowsColor="default" tabularvalignment="middle">
+<column alignment="center" valignment="top" width="5cm" color="default">
+<column alignment="center" valignment="top" width="8.5cm" color="default">
+<row color="default">
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Caso de Teste
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Objetivo e Cenário Avaliado
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row color="default">
+<cell alignment="center" valignment="top" topline="true" leftline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Testes Unitários
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" rightline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+\align left
+Execução isolada das sete funções obrigatórias (
+\shape italic
+le_string,
+ escreve_string,
+ abre_arquivo,
+ fecha_arquivo,
+ le_byte_arquivo,
+ grava_string_arquivo e gera_string_hexadecimal)
+\shape default
+,
+ 
+\end_layout
+
+\begin_layout Plain Layout
+\align left
+verificando limpeza da pilha e retorno em RAX
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row color="default">
+<cell alignment="center" valignment="top" topline="true" leftline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Arquivos-Teste
+\end_layout
+
+\begin_layout Plain Layout
+
+\series bold
+de Demonstração
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" rightline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Itemize
+Validação de caracteres ASCII de 1 byte (0xxxxxxx),
+ letras,
+ espaços,
+ pontuação e tratamento da quebra de linha LF (0x0A);
+\end_layout
+
+\begin_layout Itemize
+Decodificação de sequências multibyte de 2,
+ 3 e 4 bytes (110xxxxx,
+ 1110xxxx e 11110xxx),
+ extraindo os bits de controle (10xxxxxx) e unindo os bits úteis;
+\end_layout
+
+\begin_layout Itemize
+Processamento contínuo de texto misto contendo acentuação,
+ símbolos diversos e múltiplas linhas,
+ comparado-os que,
+ de fato,
+ não traziam nenhuma divergência nos caractere.
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row color="default">
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Casos de
+\end_layout
+
+\begin_layout Plain Layout
+
+\series bold
+Borda do Sistema
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+\align left
+Validação das fronteiras entre 1 e 4 bytes UTF-8 
+\series bold
+(U+0000 a U+10FFFF)
+\series default
+,
+ conversão de valor nulo (0x0) e quebra de linha (0xA),
+ arquivo vazio,
+ EOF sem LF final e truncamento de saída preexistente 
+\series bold
+(modo 577)
+\series default
+.
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Section
+Principais Dificuldades Encontradas
+\end_layout
+
+\begin_layout Enumerate
+Tratamento do caractere LF na leitura de nomes de arquivos:
+ ao utilizar sys_read na função le_string,
+ a quebra de linha (0x0A) gerada pela tecla ENTER permanece no final do buffer;
+ sem esta substituição explícita pelo terminador NUL (0x00),
+ a chamada sys_open falhava ao localizar o arquivo no sistema;
+\end_layout
+
+\begin_layout Enumerate
+Supressão de zeros à esquerda na conversão hexadecimal:
+ A rotina gera_string_hexadecima precisou tratar o caso especial em que o valor numérico do code point é igual a zero (U+0000) durante a remoção de zeros iniciais,
+ assegurando que a saída gerada seja 0x0 em vez de uma string incompleta (0x);
+\end_layout
+
+\begin_layout Enumerate
+Extensão de sinal e controle de fluxo com flags:
+ A leitura de parâmetros inteiros de 32 bits exigiu atenção ao uso de instruções como movsxd e test combinadas aos saltos condicionais adequados (jle,
+ jz,
+ jae) para distinguir comparações com sinal de comparações de bytes sem sinal na detecção dos prefixos UTF-8.
+\end_layout
+
+\begin_layout Section
+Contribuição dos Integrantes
+\end_layout
+
+\begin_layout Standard
+\begin_inset Tabular
+<lyxtabular version="3" rows="4" columns="4">
+<features borderColor="default" oddRowsColor="default" evenRowsColor="default" tabularvalignment="middle">
+<column alignment="center" valignment="top" width="4cm" color="default">
+<column alignment="center" valignment="top" width="1.5cm" color="default">
+<column alignment="center" valignment="top" color="default">
+<column alignment="center" valignment="top" width="9cm" color="default">
+<row color="default">
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Integrante
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+NUSP
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Alias no Github
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Atividades Desenvolvidas no Projeto
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row color="default">
+<cell alignment="center" valignment="top" topline="true" leftline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+André De Vlieger Lima
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Author
+16992758
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+himoras
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" rightline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\size small
+Realização primária do código em NASM;
+ preparou a arquitetura que usamos das sub-rotinas.
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row color="default">
+<cell alignment="center" valignment="top" topline="true" leftline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Lucas Correa Meira
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Author
+15695588
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+xar2672
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" rightline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\size small
+Auxiliou nas questões do GitHub e em algumas implementações das funções obrigatórias;
+ direcionamentos de equipe e responsável pelo relatório.
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row color="default">
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\series bold
+Vitor Wallace de Moraes Alves
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Author
+8610353
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+VitorWall
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" color="default" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+
+\size small
+Documentação e Limpeza no Código Complicado desenvolvida;
+ realização do Makefile e checagem dos testes independentemente.
+\end_layout
+
+\end_inset
+</cell>
+</row>
+</lyxtabular>
+
+\end_inset
+
+
+\end_layout
+
+\end_body
+\end_document
